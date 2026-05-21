@@ -108,7 +108,12 @@ if Swagger is not None:
         ],
         "static_url_path": "/flasgger_static",
         "swagger_ui": True,
-        "specs_route": "/api/docs"
+        "specs_route": "/api/docs",
+        "swagger_ui_config": {
+            "docExpansion": "none",
+            "defaultModelsExpandDepth": -1,
+            "displayRequestDuration": True
+        }
     }
 
     swagger = Swagger(
@@ -256,6 +261,39 @@ def dashboard():
 
 @app.route('/api/service-requests', methods=['POST'])
 def create_service_request():
+    """
+    Create service request
+    ---
+    tags:
+      - Applications
+    summary: Create a generic service request (e.g., support or fulfillment)
+    consumes:
+      - application/json
+    parameters:
+      - name: body
+        in: body
+        required: true
+        schema:
+          type: object
+          properties:
+            type:
+              type: string
+              description: Type of service request
+            application_id:
+              type: string
+            details:
+              type: object
+    responses:
+      201:
+        description: Service request received
+        schema:
+          type: object
+          properties:
+            message:
+              type: string
+            request:
+              type: object
+    """
     data = request.get_json() or {}
     return jsonify({
         'message': 'Service request received',

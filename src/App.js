@@ -40,6 +40,32 @@ const STEPS = [
   { name: "Done",         icon: <FaHome /> },
 ];
 
+const DEFAULT_CHAT_SUGGESTIONS = [
+  "Enter your full name exactly as it appears on your Aadhaar or PAN card.",
+  "What is your date of birth?",
+  "Please select your gender.",
+  "What is your marital status?",
+  "Are you an Indian citizen or NRI?",
+  "Enter your mobile number linked with Aadhaar.",
+  "Please provide your active email address for banking alerts and statements.",
+  "Would you like to enable WhatsApp banking notifications?",
+  "Please enter your current residential address.",
+  "Is your communication address different from your permanent address?",
+  "Would you like to auto-fetch your address using Aadhaar verification?",
+  "Please upload your PAN card image.",
+  "Now upload the front side of your Aadhaar card.",
+  "Would you like to complete e-KYC using OTP verification?",
+  "Do you currently hold accounts in other banks?",
+  "Which type of account would you like to open?",
+  "Would you like to receive a debit card?",
+  "Do you want international transactions enabled?",
+  "Would you like to activate internet banking and mobile banking?",
+  "Would you like to set transaction limits now?",
+  "Would you like to add a nominee to your account?",
+  "Would you like to make an initial deposit now?",
+  "Choose your preferred payment method: UPI, Debit Card, or Net Banking.",
+  "Would you like assistance choosing the best account type for your needs?"
+];
 
 const getNavItems = (role) => {
   if (!role) return [];
@@ -786,6 +812,7 @@ function AIChatWidget() {
   const [chatInput, setChatInput]             = useState("");
   const [chatLoading, setChatLoading]         = useState(false);
   const [chatError, setChatError]             = useState("");
+  const [chatSuggestions, setChatSuggestions] = useState([]);
 
   const startChat = async () => {
     setIsChatOpen(true);
@@ -805,6 +832,7 @@ function AIChatWidget() {
           text: result.message || "Hello! I am your AI assistant. How can I help you today?"
         }
       ]);
+      setChatSuggestions(result.suggested_actions || DEFAULT_CHAT_SUGGESTIONS);
     } catch (error) {
       setChatError("Unable to start chat. Please try again.");
     } finally {
@@ -834,6 +862,28 @@ function AIChatWidget() {
       const result = await sendChatMessage(chatSessionId, message);
       const botText = result.bot_response || result.botResponse || result.message || "Sorry, I did not understand that. Please try again.";
       setChatMessages((prev) => [...prev, { sender: "bot", text: botText }]);
+      setChatSuggestions(result.suggested_actions || DEFAULT_CHAT_SUGGESTIONS);
+    } catch (error) {
+      setChatError("Chat failed. Please try again.");
+      setChatMessages((prev) => [...prev, { sender: "bot", text: "I couldn't send that message. Please try again." }]);
+    } finally {
+      setChatLoading(false);
+    }
+  };
+
+  const handleQuickReply = async (suggestion) => {
+    if (!suggestion) return;
+
+    setChatMessages((prev) => [...prev, { sender: "user", text: suggestion }] );
+    setChatInput("");
+    setChatLoading(true);
+    setChatError("");
+
+    try {
+      const result = await sendChatMessage(chatSessionId, suggestion);
+      const botText = result.bot_response || result.botResponse || result.message || "Sorry, I did not understand that. Please try again.";
+      setChatMessages((prev) => [...prev, { sender: "bot", text: botText }]);
+      setChatSuggestions(result.suggested_actions || DEFAULT_CHAT_SUGGESTIONS);
     } catch (error) {
       setChatError("Chat failed. Please try again.");
       setChatMessages((prev) => [...prev, { sender: "bot", text: "I couldn't send that message. Please try again." }]);
@@ -868,10 +918,25 @@ function AIChatWidget() {
                 style={msg.sender === "user" ? styles.chatMessageUser : styles.chatMessageBot}
               >
                 <div style={msg.sender === "user" ? styles.chatBubbleUser : styles.chatBubbleBot}>
-                  {msg.text}
+                  <span style={{ whiteSpace: 'pre-wrap' }}>{msg.text}</span>
                 </div>
               </div>
             ))}
+
+            {chatSuggestions.length > 0 && (
+              <div style={styles.quickReplies}>
+                {chatSuggestions.map((suggestion, index) => (
+                  <button
+                    key={index}
+                    type="button"
+                    style={styles.quickReplyButton}
+                    onClick={() => handleQuickReply(suggestion)}
+                  >
+                    {suggestion}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           <form style={styles.chatForm} onSubmit={handleChatSend}>
@@ -1368,6 +1433,23 @@ const styles = {
     borderRadius: "999px",
     cursor: "pointer",
     fontWeight: 700,
+  },
+  quickReplies: {
+    display: "flex",
+    flexWrap: "wrap",
+    gap: "8px",
+    margin: "12px 0",
+    padding: "0 10px",
+  },
+  quickReplyButton: {
+    background: "#eef2ff",
+    border: "1px solid #c7d2fe",
+    borderRadius: "999px",
+    color: "#1d4ed8",
+    padding: "8px 12px",
+    cursor: "pointer",
+    fontSize: "12px",
+    whiteSpace: "nowrap",
   },
   chatError: {
     padding: "10px 12px",

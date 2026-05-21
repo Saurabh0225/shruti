@@ -34,7 +34,62 @@ def create_auth_blueprint():
     
     @bp.route('/register', methods=['POST'])
     def register():
-        """Register new user"""
+        """
+        Register new user
+        ---
+        tags:
+          - Authentication
+        summary: Register a new user and return JWT token
+        description: Create a new user account. Returns user object and JWT token on success.
+        consumes:
+          - application/json
+        parameters:
+          - name: body
+            in: body
+            required: true
+            schema:
+              type: object
+              required:
+                - email
+                - password
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: user@example.com
+                password:
+                  type: string
+                  example: secureP@ssw0rd
+                full_name:
+                  type: string
+                first_name:
+                  type: string
+                last_name:
+                  type: string
+                phone:
+                  type: string
+                role:
+                  type: string
+                  example: customer
+        responses:
+          201:
+            description: User registered successfully
+            schema:
+              type: object
+              properties:
+                message:
+                  type: string
+                token:
+                  type: string
+                user:
+                  type: object
+          400:
+            description: Missing required fields (email/password)
+          409:
+            description: User already exists
+          500:
+            description: Server error while registering user
+        """
         try:
             data = request.get_json() or {}
             
@@ -94,7 +149,47 @@ def create_auth_blueprint():
     
     @bp.route('/login', methods=['POST'])
     def login():
-        """User login"""
+        """
+        User login
+        ---
+        tags:
+          - Authentication
+        summary: Authenticate user and return JWT token
+        consumes:
+          - application/json
+        parameters:
+          - name: body
+            in: body
+            required: true
+            schema:
+              type: object
+              required:
+                - email
+                - password
+              properties:
+                email:
+                  type: string
+                  example: user@example.com
+                password:
+                  type: string
+                  example: secureP@ssw0rd
+        responses:
+          200:
+            description: Login successful
+            schema:
+              type: object
+              properties:
+                message:
+                  type: string
+                token:
+                  type: string
+                user:
+                  type: object
+          401:
+            description: Invalid credentials
+          500:
+            description: Server error during login
+        """
         try:
             data = request.get_json()
             
@@ -165,7 +260,47 @@ def create_application_blueprint():
     
     @bp.route('', methods=['POST'])
     def submit_application():
-        """Submit new application"""
+        """
+        Submit new application
+        ---
+        tags:
+          - Applications
+        summary: Submit a new bank account opening application
+        description: Create a new application record. If the applicant email doesn't exist a user is created.
+        consumes:
+          - application/json
+        parameters:
+          - name: body
+            in: body
+            required: true
+            schema:
+              type: object
+              properties:
+                applicants:
+                  type: array
+                  items:
+                    type: object
+                accountType:
+                  type: object
+                initial_deposit:
+                  type: number
+        responses:
+          201:
+            description: Application submitted successfully
+            schema:
+              type: object
+              properties:
+                message:
+                  type: string
+                application_id:
+                  type: string
+                status:
+                  type: string
+          400:
+            description: Invalid request
+          500:
+            description: Server error while submitting application
+        """
         try:
             data = request.get_json() or {}
             applicants = data.get('applicants') or []
@@ -220,7 +355,34 @@ def create_application_blueprint():
     
     @bp.route('/<application_id>', methods=['GET'])
     def get_application(application_id):
-        """Get application status"""
+        """
+        Get application status
+        ---
+        tags:
+          - Applications
+        summary: Retrieve application details and associated documents
+        parameters:
+          - name: application_id
+            in: path
+            type: string
+            required: true
+            description: External application identifier or numeric id
+            example: APP20260517082840
+        responses:
+          200:
+            description: Application retrieved successfully
+            schema:
+              type: object
+              properties:
+                application:
+                  type: object
+                documents:
+                  type: array
+          404:
+            description: Application not found
+          500:
+            description: Server error retrieving application
+        """
         try:
             app_data = Application.query.filter_by(application_id=application_id).first()
             
@@ -239,7 +401,47 @@ def create_application_blueprint():
 
     @bp.route('/<application_id>/cbs/open', methods=['POST'])
     def open_cbs_account(application_id):
-        """Open the account in the Core Banking System after KYC and AML/Fraud checks"""
+        """
+        Open CBS account
+        ---
+        tags:
+          - Applications
+        summary: Open the account in the Core Banking System after KYC and AML/Fraud checks
+        consumes:
+          - application/json
+        parameters:
+          - name: application_id
+            in: path
+            required: true
+            type: string
+          - name: body
+            in: body
+            schema:
+              type: object
+              properties:
+                nominee:
+                  type: object
+                initial_deposit:
+                  type: number
+                welcome_services:
+                  type: object
+        responses:
+          200:
+            description: CBS account opened successfully
+            schema:
+              type: object
+              properties:
+                message:
+                  type: string
+                cbs_result:
+                  type: object
+          400:
+            description: Application not ready for CBS (KYC/AML incomplete)
+          404:
+            description: Application not found
+          500:
+            description: Server error opening CBS account
+        """
         try:
             data = request.get_json() or {}
             nominee = data.get('nominee', {})
@@ -267,7 +469,43 @@ def create_application_blueprint():
 
     @bp.route('/<application_id>/cbs/fund', methods=['POST'])
     def fund_cbs_account(application_id):
-        """Fund the CBS account with the customer’s initial deposit"""
+        """
+        Fund CBS account
+        ---
+        tags:
+          - Applications
+        summary: Fund the CBS account with the customer’s initial deposit
+        consumes:
+          - application/json
+        parameters:
+          - name: application_id
+            in: path
+            required: true
+            type: string
+          - name: body
+            in: body
+            schema:
+              type: object
+              properties:
+                amount:
+                  type: number
+        responses:
+          200:
+            description: CBS account funded successfully
+            schema:
+              type: object
+              properties:
+                message:
+                  type: string
+                transaction:
+                  type: object
+          400:
+            description: Invalid amount
+          404:
+            description: Application or CBS account not found
+          500:
+            description: Server error funding CBS account
+        """
         try:
             data = request.get_json() or {}
             amount = float(data.get('amount', 0) or 0)
@@ -297,7 +535,34 @@ def create_application_blueprint():
 
     @bp.route('/<application_id>/cbs/fulfillment', methods=['POST'])
     def trigger_cbs_fulfillment(application_id):
-        """Trigger downstream fulfillment systems for welcome kit, debit card, netbanking, etc."""
+        """
+        Trigger CBS fulfillment
+        ---
+        tags:
+          - Applications
+        summary: Trigger downstream fulfillment systems (welcome kit, debit card, etc.)
+        consumes:
+          - application/json
+        parameters:
+          - name: application_id
+            in: path
+            required: true
+            type: string
+          - name: body
+            in: body
+            schema:
+              type: object
+              properties:
+                services:
+                  type: object
+        responses:
+          200:
+            description: CBS fulfillment triggered
+          404:
+            description: Application or CBS account not found
+          500:
+            description: Server error triggering fulfillment
+        """
         try:
             data = request.get_json() or {}
             services = data.get('services', {
@@ -331,7 +596,36 @@ def create_application_blueprint():
 
     @bp.route('/<application_id>/cbs/status', methods=['GET'])
     def get_cbs_status(application_id):
-        """Get CBS account status for the application"""
+        """
+        Get CBS account status
+        ---
+        tags:
+          - Applications
+        summary: Get CBS account status for the application
+        parameters:
+          - name: application_id
+            in: path
+            required: true
+            type: string
+        responses:
+          200:
+            description: CBS account status retrieved
+            schema:
+              type: object
+              properties:
+                application_id:
+                  type: string
+                account:
+                  type: object
+                status:
+                  type: string
+                balance:
+                  type: number
+          404:
+            description: Application or account not found
+          500:
+            description: Server error retrieving CBS status
+        """
         try:
             app_data = Application.query.filter_by(application_id=application_id).first()
             if not app_data:
