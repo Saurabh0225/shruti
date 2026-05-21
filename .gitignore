@@ -96,3 +96,4 @@ docker-data/
 # Misc
 # =====================================
 .cache/
+temp_check_postgres.py
