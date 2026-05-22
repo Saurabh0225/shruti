@@ -7,8 +7,8 @@ services:
     image: postgres:15-alpine
     container_name: bank_db
     environment:
-      POSTGRES_USER: ${DB_USER:-bankuser}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-bankpass}
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-2003}
       POSTGRES_DB: ${DB_NAME:-bank_system}
     ports:
       - "5432:5432"
@@ -17,7 +17,7 @@ services:
     networks:
       - bank-network
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-bankuser}"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -66,7 +66,7 @@ services:
     container_name: bank_celery
     command: celery -A services.celery_worker worker --loglevel=info --concurrency=4
     environment:
-      DATABASE_URL: postgresql://${DB_USER:-bankuser}:${DB_PASSWORD:-bankpass}@db:5432/${DB_NAME:-bank_system}
+      DATABASE_URL: postgresql://${DB_USER:-postgres}:${DB_PASSWORD:-2003}@db:5432/${DB_NAME:-bank_system}
       REDIS_URL: redis://redis:6379/0
       FLASK_ENV: production
       SECRET_KEY: ${SECRET_KEY:-your-secret-key}
@@ -87,7 +87,7 @@ services:
     container_name: bank_celery_beat
     command: celery -A services.celery_worker beat --loglevel=info
     environment:
-      DATABASE_URL: postgresql://${DB_USER:-bankuser}:${DB_PASSWORD:-bankpass}@db:5432/${DB_NAME:-bank_system}
+      DATABASE_URL: postgresql://${DB_USER:-postgres}:${DB_PASSWORD:-2003}@db:5432/${DB_NAME:-bank_system}
       REDIS_URL: redis://redis:6379/0
       FLASK_ENV: production
       SECRET_KEY: ${SECRET_KEY:-your-secret-key}
