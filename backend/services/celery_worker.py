@@ -45,6 +45,7 @@ celery_app.conf.task_routes = {
     'tasks.process_aml': {'queue': 'aml'},
     'tasks.generate_report': {'queue': 'reports'},
     'tasks.send_email': {'queue': 'emails'},
+    'tasks.generate_welcome_kit': {'queue': 'welcomekit'},
 }
 
 # =========================================================
@@ -539,3 +540,43 @@ def cleanup_old_sessions():
             'status': 'failed',
             'error': str(e)
         }
+# =========================================================
+# WELCOME KIT GENERATION
+# =========================================================
+
+@celery_app.task(bind=True)
+def generate_welcome_kit(self, application_id):
+    """
+    Async task to generate welcome kit
+    """
+
+    from services.welcome_kit import WelcomeKitService
+    from models import Application
+
+    try:
+
+        app_data = Application.query.filter_by(
+            application_id=application_id
+        ).first()
+
+        if not app_data:
+
+            return {
+                'status': 'failed',
+                'error': 'Application not found'
+            }
+
+        service = WelcomeKitService()
+
+        result = service.generate_welcome_kit(
+            app_data
+        )
+
+        return {
+            'status': 'success',
+            'result': result
+        }
+
+    except Exception as e:
+
+        raise self.retry(exc=e, countdown=60)

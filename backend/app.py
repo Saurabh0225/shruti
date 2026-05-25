@@ -1,6 +1,6 @@
 """
 Bank Account Opening System - Main Flask Application
-Handles OCR, KYC, Fraud Detection, AML Screening, Chatbot, and PDF EOD
+Handles OCR, KYC, Fraud Detection, AML Screening, Chatbot, and PDF EOD,welcome kit
 """
 
 from flask import Flask, request, jsonify
@@ -21,15 +21,16 @@ from services.database import init_db, get_db
 from services.celery_worker import celery_app
 from services.scheduler import init_scheduler
 from sqlalchemy import or_, func
-
-
+from services.welcome_kit import WelcomeKitService
+from routes.welcome_kit_routes import bp as welcome_kit_bp
 from routes import (
     create_auth_blueprint,
     create_application_blueprint,
     create_document_blueprint,
     create_kyc_blueprint,
     create_chatbot_blueprint,
-    create_reports_blueprint
+    create_reports_blueprint,
+    
 )
 
 # Load environment variables
@@ -163,11 +164,14 @@ else:
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 app.config['UPLOAD_FOLDER'] = os.path.join('uploads')
 app.config['MAX_CONTENT_LENGTH'] = 50 * 1024 * 1024  # 50MB max upload
-
+app.config['WELCOME_KIT_FOLDER'] = os.path.join(
+    'uploads',
+    'welcome_kits'
+)
 # Create upload folder
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 os.makedirs('logs', exist_ok=True)
-
+os.makedirs(app.config['WELCOME_KIT_FOLDER'], exist_ok=True)
 
 # Initialize database
 init_db(app)
@@ -185,7 +189,7 @@ app.register_blueprint(create_document_blueprint())
 app.register_blueprint(create_kyc_blueprint())
 app.register_blueprint(create_chatbot_blueprint())
 app.register_blueprint(create_reports_blueprint())
-
+app.register_blueprint(welcome_kit_bp)
 @app.route('/api/dashboard', methods=['GET'])
 def dashboard():
     today = datetime.utcnow().date()

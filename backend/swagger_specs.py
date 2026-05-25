@@ -608,3 +608,120 @@ DOWNLOAD_REPORT_SPEC = {
         }
     }
 }
+# ============================================================================
+# WELCOME KIT ENDPOINTS
+# ============================================================================
+
+WELCOME_KIT_SPEC = {
+    "tags": ["Applications"],
+    "summary": "Generate Nexus Bank Welcome Kit PDF",
+    "description": """
+    Generates a password-protected Welcome Kit PDF for customers
+    after successful account opening.
+    
+    Includes:
+    - Customer details
+    - Account information
+    - Debit card details
+    - Internet banking details
+    - Security advisory
+    - MITC summary
+    """,
+    "parameters": [
+        {
+            "name": "body",
+            "in": "body",
+            "required": True,
+            "schema": {
+                "type": "object",
+                "required": [
+                    "application_id",
+                    "customer_name",
+                    "account_number",
+                    "account_type",
+                    "email",
+                    "mobile"
+                ],
+                "properties": {
+                    "application_id": {
+                        "type": "string",
+                        "example": "APP20260517082840"
+                    },
+                    "customer_name": {
+                        "type": "string",
+                        "example": "Manali Jadhav"
+                    },
+                    "email": {
+                        "type": "string",
+                        "example": "manali@gmail.com"
+                    },
+                    "mobile": {
+                        "type": "string",
+                        "example": "9876543210"
+                    },
+                    "account_number": {
+                        "type": "string",
+                        "example": "123456789012"
+                    },
+                    "account_type": {
+                        "type": "string",
+                        "example": "Savings"
+                    },
+                    "branch_name": {
+                        "type": "string",
+                        "example": "Mumbai Main Branch"
+                    },
+                    "branch_ifsc": {
+                        "type": "string",
+                        "example": "NEXUS0001234"
+                    },
+                    "initial_balance": {
+                        "type": "number",
+                        "example": 10000
+                    },
+                    "debit_card_number": {
+                        "type": "string",
+                        "example": "4567123412341234"
+                    },
+                    "net_banking_user_id": {
+                        "type": "string",
+                        "example": "MANALI123"
+                    }
+                }
+            }
+        }
+    ],
+    "responses": {
+        "200": {
+            "description": "Welcome Kit generated successfully",
+            "schema": {
+                "type": "object",
+                "properties": {
+                    "message": {
+                        "type": "string",
+                        "example": "Welcome Kit generated successfully"
+                    },
+                    "application_id": {
+                        "type": "string"
+                    },
+                    "account_number": {
+                        "type": "string"
+                    },
+                    "download_url": {
+                        "type": "string"
+                    },
+                    "generated_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            }
+        },
+        "400": {
+            "description": "Invalid request"
+        },
+        "500": {
+            "description": "Welcome Kit generation failed"
+        }
+    }
+}

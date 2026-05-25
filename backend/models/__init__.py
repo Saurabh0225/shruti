@@ -339,3 +339,66 @@ class Transaction(db.Model):
             'status': self.status,
             'timestamp': self.timestamp.isoformat()
         }
+class WelcomeKit(db.Model):
+    """Welcome Kit PDF records"""
+
+    __tablename__ = 'welcome_kits'
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    application_id = db.Column(
+        db.String(100),
+        nullable=False,
+        index=True
+    )
+
+    account_number = db.Column(
+        db.String(30),
+        nullable=False,
+        index=True
+    )
+
+    kit_reference_id = db.Column(
+        db.String(100),
+        unique=True,
+        nullable=False,
+        index=True
+    )
+
+    file_path = db.Column(
+        db.String(500),
+        nullable=False
+    )
+
+    download_url = db.Column(
+        db.String(1000),
+        nullable=False
+    )
+
+    email_sent = db.Column(
+        db.Boolean,
+        default=False
+    )
+
+    generated_at = db.Column(
+        db.DateTime,
+        default=datetime.utcnow
+    )
+
+    expires_at = db.Column(
+        db.DateTime,
+        nullable=False
+    )
+
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'application_id': self.application_id,
+            'account_number': self.account_number,
+            'kit_reference_id': self.kit_reference_id,
+            'file_path': self.file_path,
+            'download_url': self.download_url,
+            'email_sent': self.email_sent,
+            'generated_at': self.generated_at.isoformat() if self.generated_at else None,
+            'expires_at': self.expires_at.isoformat() if self.expires_at else None
+        }
