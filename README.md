@@ -68,6 +68,50 @@ A full-stack intelligent banking application for digital account opening with OC
 * EOD Settlement Reports
 * PDF Report Generation
 
+## 🎁 Welcome Kit Generation
+
+* Automated Welcome Kit PDF Generation
+* Customer Photo Integration
+* QR Code Generation for Verification
+* Digital Bank Signature Support
+* Account Details & IFSC Information
+* Downloadable PDF Welcome Package
+
+### Included in Welcome Kit PDF
+
+- Customer Name & Account Details
+- Account Number & IFSC Code
+- QR Verification Code
+- Customer Passport Size Photo
+- Bank Authorized Signature
+- Welcome Message
+- Banking Services Information
+- Contact & Support Details
+
+* Welcome Kit PDF Generation
+### Welcome Kit API Endpoint
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/api/welcome-kit/generate` | Generate Customer Welcome Kit PDF |
+
+### Example Response
+
+```json
+{
+  "message": "Welcome kit generated successfully",
+  "application_id": "APP20260517082840",
+  "account_number": "123456789012",
+  "download_url": "/downloads/welcome_kit_APP20260517082840.pdf"
+}
+```
+
+### Technologies Used
+
+- ReportLab (PDF Generation)
+- QRCode Python Library
+- Pillow (Image Processing)
+- Flask API Integration
 ---
 
 # 🏗️ System Architecture
