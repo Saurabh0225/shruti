@@ -1,13 +1,11 @@
 from __future__ import annotations
-
 import logging
 import os
 import uuid
-
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Optional
-
+from models import db, WelcomeKit
 from flask import current_app
 
 from reportlab.lib import colors
@@ -503,6 +501,20 @@ class WelcomeKitService:
             datetime.utcnow() +
             timedelta(hours=24)
         )
+        # SAVE WELCOME KIT TO DATABASE
+
+        welcome_kit_record = WelcomeKit(
+            application_id=req.get("application_id"),
+            account_number=req.get("account_number"),
+            kit_reference_id=kit_ref,
+            file_path=output_path,
+            download_url=download_url,
+            email_sent=False,
+            expires_at=expires_at
+        )
+
+        db.session.add(welcome_kit_record)
+        db.session.commit()
 
         return {
             "application_id": req.get("application_id"),

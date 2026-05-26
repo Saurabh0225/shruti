@@ -156,7 +156,7 @@ elif raw_database_url:
     app.config['SQLALCHEMY_DATABASE_URI'] = raw_database_url
 else:
     app.config['SQLALCHEMY_DATABASE_URI'] = (
-        f"postgresql+psycopg2://{os.getenv('DB_USER', 'bankuser')}:{os.getenv('DB_PASSWORD', 'bankpass')}@"
+        f"postgresql+psycopg2://{os.getenv('DB_USER', 'postgres')}:{os.getenv('DB_PASSWORD', '2003')}@"
         f"{os.getenv('DB_HOST', 'localhost')}:{os.getenv('DB_PORT', '5432')}/{os.getenv('DB_NAME', 'bank_system')}"
     )
     logger.info('No DATABASE_URL set. Using default PostgreSQL database configuration.')

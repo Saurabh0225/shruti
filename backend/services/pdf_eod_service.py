@@ -2,7 +2,7 @@
 PDF EOD (End of Day) Service
 Generates daily reports, settlements, and PDF documents
 """
-
+from models import db, EODReport
 import logging
 from typing import Dict, List
 from datetime import datetime, timedelta
@@ -64,6 +64,20 @@ class PDFEODService:
             # Generate PDF
             report['file_path'] = self._create_pdf_report(report)
             
+            # Save report in PostgreSQL
+            eod_report = EODReport(
+                report_id=report['report_id'],
+                report_type=report['report_type'],
+                report_date=datetime.utcnow().date(),
+                summary=report['sections'].get('summary', {}),
+                details=report['sections'],
+                file_path=report['file_path'],
+                generated_by='SYSTEM',
+                generated_at=datetime.utcnow()
+            )
+
+            db.session.add(eod_report)
+            db.session.commit()
             # Store report metadata
             self.reports_generated.append({
                 'report_id': report['report_id'],
