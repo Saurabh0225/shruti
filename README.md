@@ -169,7 +169,7 @@ The system uses PostgreSQL as the primary database for securely storing customer
 # 💾 Database Name
 
 ```sql
-bank_account_opening
+bank_system
 ```
 
 ---
