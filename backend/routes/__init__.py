@@ -1700,15 +1700,44 @@ def create_reports_blueprint():
             date_str = request.args.get('date')
             date = dt.strptime(date_str, '%Y-%m-%d').date() if date_str else None
             
-            report = pdf_eod_service.generate_daily_report(date)
+            #report = pdf_eod_service.generate_daily_report(date)
             
+            #return jsonify({
+                #'report_id': report['report_id'],
+                #'report_date': report['report_date'],
+                #'file_path': report['file_path'],
+                #'sections': report['sections']
+            #}), 200
+            report = pdf_eod_service.generate_daily_report(date)
+
+            local_report_path = report['file_path']
+
+            # Generate S3 filename
+            report_filename = os.path.basename(local_report_path)
+
+            # Upload PDF to S3
+            with open(local_report_path, "rb") as report_file:
+
+                upload_result = upload_file_to_s3(
+                    report_file,
+                    f"reports/eod/{report_filename}"
+                )
+
+            if not upload_result["success"]:
+              return jsonify({
+                        "error": upload_result["error"]
+                    }), 500
+
+                # S3 URL
+            s3_report_url = upload_result["file_url"]
+
             return jsonify({
                 'report_id': report['report_id'],
                 'report_date': report['report_date'],
-                'file_path': report['file_path'],
+                'file_path': local_report_path,
+                's3_url': s3_report_url,
                 'sections': report['sections']
             }), 200
-            
         except Exception as e:
             logger.error(f"Error retrieving daily report: {str(e)}")
             return jsonify({'error': str(e)}), 500
