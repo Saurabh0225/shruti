@@ -5,6 +5,8 @@ Handles OCR, KYC, Fraud Detection, AML Screening, Chatbot, and PDF EOD,welcome k
 
 from flask import Flask, request, jsonify
 from flask_cors import CORS
+from flask_migrate import Migrate
+
 try:
     from flasgger import Swagger
 except ImportError:
@@ -129,6 +131,11 @@ else:
     )
 # Configuration
 app.config['SECRET_KEY'] = os.getenv('SECRET_KEY', 'abcd1234')
+# AWS S3 Configuration
+app.config['AWS_ACCESS_KEY_ID'] = os.getenv('AWS_ACCESS_KEY_ID')
+app.config['AWS_SECRET_ACCESS_KEY'] = os.getenv('AWS_SECRET_ACCESS_KEY')
+app.config['AWS_REGION'] = os.getenv('AWS_REGION', 'ap-south-1')
+app.config['AWS_S3_BUCKET'] = os.getenv('AWS_S3_BUCKET')
 
 # Setup logging
 logging.basicConfig(
@@ -162,19 +169,22 @@ else:
     logger.info('No DATABASE_URL set. Using default PostgreSQL database configuration.')
 
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-app.config['UPLOAD_FOLDER'] = os.path.join('uploads')
+#app.config['UPLOAD_FOLDER'] = os.path.join('uploads')
 app.config['MAX_CONTENT_LENGTH'] = 50 * 1024 * 1024  # 50MB max upload
-app.config['WELCOME_KIT_FOLDER'] = os.path.join(
-    'uploads',
-    'welcome_kits'
-)
+#app.config['WELCOME_KIT_FOLDER'] = os.path.join( 'uploads','welcome_kits')
+app.config['UPLOAD_FOLDER'] = 'temp_uploads'
+app.config['WELCOME_KIT_FOLDER'] = 'temp_uploads/welcome_kits'
 # Create upload folder
-os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
+#os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 os.makedirs('logs', exist_ok=True)
+#os.makedirs(app.config['WELCOME_KIT_FOLDER'], exist_ok=True)
+os.makedirs('temp_uploads', exist_ok=True)
 os.makedirs(app.config['WELCOME_KIT_FOLDER'], exist_ok=True)
-
 # Initialize database
 init_db(app)
+
+from services.database import db
+migrate = Migrate(app, db)
 
 # Initialize scheduler for EOD tasks
 init_scheduler(app)

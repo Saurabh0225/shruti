@@ -9,6 +9,7 @@ from datetime import datetime
 import os
 import json
 from services.database import db
+from services.aws_s3_service import upload_file_to_s3
 from swagger_specs import (
     KYC_VERIFY_SPEC, KYC_STATUS_SPEC,
     DOCUMENT_UPLOAD_SPEC,
@@ -749,52 +750,107 @@ def create_document_blueprint():
                 return jsonify({'error': 'Application not found'}), 404
             
             # Save file
-            filename = f"{app_data.application_id}_{doc_type}_{datetime.utcnow().timestamp()}"
-            filepath = os.path.join('uploads', filename)
-            os.makedirs('uploads', exist_ok=True)
-            file.save(filepath)
+            #filename = f"{app_data.application_id}_{doc_type}_{datetime.utcnow().timestamp()}"
+            #filepath = os.path.join('uploads', filename)
+            #os.makedirs('uploads', exist_ok=True)
+            #file.save(filepath)
             
-            # Extract text using OCR
-            extracted_data = {}
-            if doc_type in ['pan', 'pancard', 'aadhaar', 'aadhar', 'passport', 'driving_license']:
-                extracted_data = ocr_service.extract_identity_document_fields(filepath, doc_type)
+            
+            import tempfile
+            from werkzeug.utils import secure_filename
+
+            # Generate safe unique filename
+            filename = (
+                f"{app_data.application_id}_"
+                f"{doc_type}_"
+                f"{int(datetime.utcnow().timestamp())}_"
+                f"{secure_filename(file.filename)}"
+            )
+
+              # Save uploaded file temporarily
+            with tempfile.NamedTemporaryFile(delete=False) as temp_file:
+                  file.save(temp_file.name)
+                  temp_filepath = temp_file.name
+
+              # Get file size BEFORE deletion
+            file_size = os.path.getsize(temp_filepath)
+
+            # Upload temp file to S3
+            with open(temp_filepath, "rb") as upload_stream:
+
+                upload_result = upload_file_to_s3(
+                    upload_stream,
+                    f"documents/{filename}"
+                )
+
+            # Check upload success
+            if not upload_result["success"]:
+
+                if os.path.exists(temp_filepath):
+                    os.remove(temp_filepath)
+
+                return jsonify({
+                    "error": upload_result["error"]
+                }), 500
+
+              # Extract uploaded URL
+            s3_url = upload_result["file_url"]
+            
+            # OCR Processing
+            if doc_type in ['pan','pancard','aadhaar','aadhar','passport','driving_license']:
+              
+              extracted_data = (
+                ocr_service.extract_identity_document_fields(
+                    temp_filepath,
+                    doc_type
+                )
+            )
+
             else:
-                extracted_data = {
-                    'text': ocr_service.extract_text_from_image(filepath),
-                    'confidence_score': 0
-                }
-            
+              extracted_data = {
+                'text': ocr_service.extract_text_from_image(
+                    temp_filepath
+                ),
+                'confidence_score': 0
+            }
+
             # Save document record
             doc = Document(
-                application_id=app_data.id,
-                document_type=doc_type,
-                file_path=filepath,
-                file_size=os.path.getsize(filepath),
-                mime_type=file.content_type,
-                ocr_status='completed',
-                extracted_data=extracted_data,
-                confidence_score=extracted_data.get('confidence_score', 0),
-                verification_status='pending'
-            )
-            
+              application_id=app_data.id,
+              document_type=doc_type,
+              file_path=s3_url,
+              file_size=file_size,
+              mime_type=file.content_type,
+              ocr_status='completed',
+              extracted_data=extracted_data,
+              confidence_score=extracted_data.get('confidence_score', 0),
+              verification_status='pending'
+        )
+
             db.session.add(doc)
             app_data.status = 'documents_uploaded'
             db.session.commit()
+
+            # Delete temp file AFTER everything is done
+            if os.path.exists(temp_filepath):
+                os.remove(temp_filepath)
             
             # Trigger async OCR processing
             from services.celery_worker import celery_app
-            celery_app.send_task('tasks.process_document', args=[doc.id, filepath])
+            celery_app.send_task('tasks.process_document', args=[doc.id, s3_url])
+            #celery_app.send_task('tasks.process_document', args=[doc.id, filepath])
             
             return jsonify({
                 'message': 'Document uploaded successfully',
                 'document_id': doc.id,
+                's3_url' :s3_url,
                 'extracted_data': extracted_data
             }), 201
             
         except Exception as e:
-            logger.error(f"Error uploading document: {str(e)}")
-            db.session.rollback()
-            return jsonify({'error': str(e)}), 500
+          logger.error(f"Error uploading document: {str(e)}")
+          db.session.rollback()
+          return jsonify({'error': str(e)}), 500
     
     return bp
 

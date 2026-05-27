@@ -2,6 +2,7 @@ from flask import Blueprint, request, jsonify, send_file
 from flasgger import swag_from
 from datetime import datetime
 import os
+from services.aws_s3_service import upload_file_to_s3
 from services.welcome_kit import WelcomeKitService
 
 bp = Blueprint('welcome_kit', __name__)
@@ -173,30 +174,34 @@ def generate_welcome_kit():
         }
 
         result = welcome_service.generate(req)
-
         pdf_path = result["file_path"]
 
         filename = os.path.basename(pdf_path)
 
+        # Upload PDF to S3
+        with open(pdf_path, "rb") as pdf_file:
+            upload_result = upload_file_to_s3(
+            pdf_file,
+            f"welcome_kits/{filename}"
+        )
+
+        if not upload_result["success"]:
+            return jsonify({
+                "error": "Failed to upload PDF to S3"
+            }), 500
+
+        # Delete local temp PDF
+        if os.path.exists(pdf_path):
+            os.remove(pdf_path)
+
         return jsonify({
             "message": "Welcome kit generated successfully",
-            "download_url": f"/api/welcome-kit/download/{filename}",
-            "file_path": pdf_path
+            "download_url": upload_result["file_url"]
         }), 200
     except Exception as e:
-
         return jsonify({
             "error": str(e)
         }), 500
-@bp.route('/api/welcome-kit/download/<filename>', methods=['GET'])
-def download_welcome_kit(filename):
 
-    folder = 'uploads/welcome_kits'
-
-    file_path = f"{folder}/{filename}"
-
-    return send_file(
-        file_path,
-        mimetype='application/pdf',
-        as_attachment=False
-    )
+        
+    
