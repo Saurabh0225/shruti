@@ -4,7 +4,7 @@ import {
   PieChart, Pie, Cell, Legend
 } from "recharts";
 
-const API_URL = process.env.REACT_APP_API_URL || "http://localhost:5000/api";
+const API_URL = process.env.REACT_APP_API_URL || "https://core-banking-system-1biy.onrender.com/api";
 
 const PIE_COLORS = ["#28a745", "#ffc107"];
 

@@ -1,6 +1,8 @@
 // API SERVICE
+import axios from "axios";
 
-const BASE_URL = process.env.REACT_APP_API_URL || "http://localhost:5000/api";
+// const BASE_URL = process.env.REACT_APP_API_URL || "http://localhost:5000/api";
+const BASE_URL = process.env.REACT_APP_API_URL || "https://core-banking-system-1biy.onrender.com/api";
 
 async function handleResponse(response) {
   const data = await response.json();
@@ -28,13 +30,53 @@ export async function authRegister({ email, password, first_name, last_name, rol
   return handleResponse(response);
 }
 
+// export async function submitApplication(applicants, accountType) {
+//   console.log(BASE_URL)
+//   console.log(applicants,accountType)
+//   const response = await fetch(`${BASE_URL}/api/customer`, {
+//     method: "POST",
+//     headers: { "Content-Type": "application/json" },
+//     body: JSON.stringify({ applicants, accountType, submittedAt: new Date() }),
+//   });
+//   return handleResponse(response);
+// }
+
+
 export async function submitApplication(applicants, accountType) {
-  const response = await fetch(`${BASE_URL}/applications`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ applicants, accountType, submittedAt: new Date() }),
-  });
-  return handleResponse(response);
+  try {
+    console.log(BASE_URL);
+    console.log(applicants, accountType);
+
+    const payload = {
+      ...applicants,
+      accountType,
+      submittedAt: new Date(),
+    };
+
+    console.log(payload);
+
+    const response = await axios.post(
+      BASE_URL.endsWith("/api") ? `${BASE_URL}/customer` : `${BASE_URL}/api/customer`,
+      payload,
+      {
+        headers: {
+          "Content-Type": "application/json",
+        },
+      }
+    );
+
+    return response.data;
+  } catch (error) {
+    console.error("Error submitting application:", error);
+
+    if (error.response) {
+      throw error.response.data;
+    } else if (error.request) {
+      throw new Error("No response from server");
+    } else {
+      throw new Error(error.message);
+    }
+  }
 }
 
 export async function submitServiceRequest(requestData) {

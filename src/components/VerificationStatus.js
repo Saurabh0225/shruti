@@ -116,7 +116,7 @@ function VerificationStatus({ applicationId, onBack }) {
       {appData?.status === "completed" && (
         <div style={reportSection}>
           <h4 style={sectionTitle}>📄 Generated Reports</h4>
-          <button style={downloadBtn} onClick={() => window.open(`http://localhost:5000/api/reports/download/${applicationId}`)}>
+          <button style={downloadBtn} onClick={() => window.open(`${process.env.REACT_APP_API_URL || "https://core-banking-system-1biy.onrender.com/api"}/reports/download/${applicationId}`)}>
             Download EOD Report PDF
           </button>
         </div>
